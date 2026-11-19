@@ -4661,6 +4661,7 @@ export type Database = {
           id_cita: string | null
           id_clinica: string
           id_paciente: string | null
+          id_presupuesto: string | null
           metodo: string
           monto_clp: number
           motivo_liberacion: string | null
@@ -4685,6 +4686,7 @@ export type Database = {
           id_cita?: string | null
           id_clinica: string
           id_paciente?: string | null
+          id_presupuesto?: string | null
           metodo: string
           monto_clp: number
           motivo_liberacion?: string | null
@@ -4709,6 +4711,7 @@ export type Database = {
           id_cita?: string | null
           id_clinica?: string
           id_paciente?: string | null
+          id_presupuesto?: string | null
           metodo?: string
           monto_clp?: number
           motivo_liberacion?: string | null
@@ -4767,6 +4770,13 @@ export type Database = {
             columns: ["id_paciente"]
             isOneToOne: false
             referencedRelation: "vista_pacientes_clinicos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pagos_id_presupuesto_fkey"
+            columns: ["id_presupuesto"]
+            isOneToOne: false
+            referencedRelation: "fce_presupuestos"
             referencedColumns: ["id"]
           },
           {

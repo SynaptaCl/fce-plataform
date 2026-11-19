@@ -675,7 +675,7 @@ export async function getSaldoPresupuesto(
   }
 
   const total = presupuesto.total_clp ?? 0;
-  const saldo = calcularSaldo(total, (pagos ?? []) as unknown as { monto_clp: number; estado: string }[]);
+  const saldo = calcularSaldo(total, pagos ?? []);
 
   return { success: true, data: { total_clp: total, ...saldo } };
 }
@@ -711,6 +711,13 @@ export async function eliminarPresupuesto(
 
   if (deleteError) {
     log("error", { action: "eliminar_presupuesto", id_clinica: idClinica, error: deleteError });
+    // 23503 = foreign_key_violation: pagos.id_presupuesto referencia este presupuesto.
+    if (deleteError.code === "23503") {
+      return {
+        success: false,
+        error: "El presupuesto tiene pagos registrados en caja y no puede eliminarse.",
+      };
+    }
     return { success: false, error: "No se pudo eliminar el presupuesto." };
   }
 
