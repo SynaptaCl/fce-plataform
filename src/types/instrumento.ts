@@ -10,6 +10,7 @@ export interface InstrumentoSchema {
   componente_id?: string;
   interpretacion?: InterpretacionRango[];
   activo: boolean;
+  orden?: number;
 }
 
 export interface SchemaItems {

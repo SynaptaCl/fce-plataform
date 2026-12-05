@@ -3,15 +3,22 @@
 import { useState, useEffect, useCallback } from "react";
 import { InstrumentoLauncher } from "@/components/clinico/InstrumentoLauncher";
 import { InstrumentoResultadoCard } from "@/components/clinico/InstrumentoResultadoCard";
-import { getInstrumentosAplicados } from "@/app/actions/clinico/instrumentos";
-import type { InstrumentoAplicado } from "@/types/instrumento";
+import { getCatalogoInstrumentos, getInstrumentosAplicados } from "@/app/actions/clinico/instrumentos";
+import {
+  getInstrumentosFavoritos,
+  marcarInstrumentoFavorito,
+} from "@/app/actions/clinico/instrumentos-favoritos";
+import { resolverSugeridos } from "@/lib/instrumentos/catalogo";
+import { getEspecialidadConfig } from "@/lib/modules/especialidad-config";
+import type { InstrumentoAplicado, InstrumentoSchema } from "@/types/instrumento";
 
 interface InstrumentosPanelProps {
   encuentroId: string;
   patientId: string;
   especialidad: string;
   encuentroFinalizado: boolean;
-  instrumentosSugeridos?: string[];
+  /** Sugeridos por el servicio de la cita; null/omitido = usar los de la especialidad. */
+  sugeridosServicio?: string[] | null;
 }
 
 export function InstrumentosPanel({
@@ -19,12 +26,16 @@ export function InstrumentosPanel({
   patientId,
   especialidad,
   encuentroFinalizado,
-  instrumentosSugeridos = [],
+  sugeridosServicio = null,
 }: InstrumentosPanelProps) {
   const [instrumentos, setInstrumentos] = useState<InstrumentoAplicado[]>([]);
   const [loading, setLoading] = useState(true);
   const [launcherAbierto, setLauncherAbierto] = useState(false);
   const [codigoPre, setCodigoPre] = useState<string | undefined>(undefined);
+  const [catalogo, setCatalogo] = useState<InstrumentoSchema[]>([]);
+  const [idsFavoritos, setIdsFavoritos] = useState<string[]>([]);
+  const [puedeMarcar, setPuedeMarcar] = useState(false);
+  const [errorFavorito, setErrorFavorito] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
     setLoading(true);
@@ -35,6 +46,43 @@ export function InstrumentosPanel({
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { cargar(); }, [cargar]);
+
+  useEffect(() => {
+    getCatalogoInstrumentos(especialidad).then((result) => {
+      if (result.success) setCatalogo(result.data);
+    });
+    getInstrumentosFavoritos().then((result) => {
+      if (!result.success) return;
+      setPuedeMarcar(result.data.disponible);
+      setIdsFavoritos(result.data.idsInstrumento);
+    });
+  }, [especialidad]);
+
+  const codigosFavoritos = catalogo.filter((i) => idsFavoritos.includes(i.id)).map((i) => i.codigo);
+  const sugeridos = resolverSugeridos(
+    sugeridosServicio,
+    getEspecialidadConfig(especialidad).instrumentosSugeridos,
+    catalogo,
+  );
+  // Accesos rápidos: favoritos del profesional primero, luego sugeridos.
+  const accesos = [...codigosFavoritos, ...sugeridos.filter((c) => !codigosFavoritos.includes(c))];
+  const etiqueta = (codigo: string) =>
+    catalogo.find((i) => i.codigo === codigo)?.nombre.replace(" (registro de resultado)", "") ?? codigo;
+
+  async function alternarFavorito(idInstrumento: string) {
+    const favorito = !idsFavoritos.includes(idInstrumento);
+    const aplicar = (marcar: boolean) =>
+      setIdsFavoritos((prev) =>
+        marcar ? [...prev, idInstrumento] : prev.filter((id) => id !== idInstrumento),
+      );
+    setErrorFavorito(null);
+    aplicar(favorito);
+    const result = await marcarInstrumentoFavorito(idInstrumento, favorito);
+    if (!result.success) {
+      aplicar(!favorito);
+      setErrorFavorito(result.error);
+    }
+  }
 
   function abrirInstrumento(codigo?: string) {
     setCodigoPre(codigo);
@@ -64,31 +112,31 @@ export function InstrumentosPanel({
         )}
       </div>
 
-      {instrumentosSugeridos.length > 0 && (
+      {accesos.length > 0 && (
         <div className="rounded-md p-2.5 space-y-1" style={{ background: "var(--color-kp-accent-xs)" }}>
           <p className="text-xs font-semibold" style={{ color: "var(--color-kp-primary)" }}>
-            Sugeridos para este servicio
+            {codigosFavoritos.length > 0 ? "Favoritos y sugeridos" : "Sugeridos"}
           </p>
           <div className="flex flex-wrap gap-1">
-            {instrumentosSugeridos.map((codigo) =>
+            {accesos.map((codigo) =>
               encuentroFinalizado ? (
                 <span
                   key={codigo}
-                  className="text-xs px-2 py-0.5 rounded-full font-medium uppercase"
+                  className="text-xs px-2 py-0.5 rounded-full font-medium"
                   style={{ background: "var(--color-kp-primary)", color: "#fff", opacity: 0.6 }}
                 >
-                  {codigo}
+                  {etiqueta(codigo)}
                 </span>
               ) : (
                 <button
                   key={codigo}
                   type="button"
                   onClick={() => abrirInstrumento(codigo)}
-                  className="text-xs px-2 py-0.5 rounded-full font-medium uppercase transition-opacity hover:opacity-80"
+                  className="text-xs px-2 py-0.5 rounded-full font-medium text-left transition-opacity hover:opacity-80"
                   style={{ background: "var(--color-kp-primary)", color: "#fff" }}
-                  title={`Aplicar ${codigo.toUpperCase()}`}
+                  title={`Aplicar ${etiqueta(codigo)}`}
                 >
-                  {codigo}
+                  {codigosFavoritos.includes(codigo) ? "★ " : ""}{etiqueta(codigo)}
                 </button>
               )
             )}
@@ -103,7 +151,10 @@ export function InstrumentosPanel({
           patientId={patientId}
           especialidad={especialidad}
           onGuardado={cargar}
-          instrumentosSugeridos={instrumentosSugeridos}
+          instrumentosSugeridos={sugeridos}
+          idsFavoritos={idsFavoritos}
+          onAlternarFavorito={puedeMarcar ? alternarFavorito : undefined}
+          errorFavorito={errorFavorito}
           openControlado={launcherAbierto}
           onCerrar={cerrarLauncher}
           codigoPreseleccionado={codigoPre}

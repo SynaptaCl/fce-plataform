@@ -178,7 +178,7 @@ export default async function RehabPage({
   // Config servicio → instrumentos sugeridos (fallback a los de la especialidad)
   const nombreServicio = ctxResult.success ? ctxResult.data.nombreServicio : null;
   const servicioCtx = getServicioContexto(nombreServicio);
-  const instrumentosSugeridos = servicioCtx?.instrumentosSugeridos ?? espConfigRehab.instrumentosSugeridos;
+  const sugeridosServicio = servicioCtx?.instrumentosSugeridos ?? null;
 
   function renderEval() {
     if (especialidad === "Kinesiología") {
@@ -317,7 +317,7 @@ export default async function RehabPage({
                 patientId={id}
                 especialidad={especialidad}
                 encuentroFinalizado={encuentroFinalizado}
-                instrumentosSugeridos={instrumentosSugeridos}
+                sugeridosServicio={sugeridosServicio}
               />
             </div>
           </div>

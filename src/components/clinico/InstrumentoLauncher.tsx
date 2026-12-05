@@ -5,6 +5,7 @@ import { EscalaSimpleRenderer } from "@/components/clinico/EscalaSimpleRenderer"
 import { RegistroResultadoExterno } from "@/components/clinico/RegistroResultadoExterno";
 import { getCustomComponentLoader } from "@/lib/instrumentos/registry-custom";
 import { getCatalogoInstrumentos, aplicarInstrumento } from "@/app/actions/clinico/instrumentos";
+import { ordenarCatalogo } from "@/lib/instrumentos/catalogo";
 import type { InstrumentoSchema, InstrumentoCustomProps } from "@/types/instrumento";
 
 interface InstrumentoLauncherProps {
@@ -14,6 +15,10 @@ interface InstrumentoLauncherProps {
   onGuardado?: () => void;
   trigger?: React.ReactNode;
   instrumentosSugeridos?: string[];
+  idsFavoritos?: string[];
+  /** Omitido si el usuario no puede guardar favoritos. */
+  onAlternarFavorito?: (idInstrumento: string) => void;
+  errorFavorito?: string | null;
   // Controlled-mode props (used by InstrumentosPanel for badge preselection)
   openControlado?: boolean;
   onCerrar?: () => void;
@@ -27,6 +32,9 @@ export function InstrumentoLauncher({
   onGuardado,
   trigger,
   instrumentosSugeridos = [],
+  idsFavoritos = [],
+  onAlternarFavorito,
+  errorFavorito,
   openControlado,
   onCerrar,
   codigoPreseleccionado,
@@ -103,7 +111,8 @@ export function InstrumentoLauncher({
     loader().then((mod) => setCustomComp(() => mod.default));
   }, [instrumentoSeleccionado]);
 
-  const catalogoFiltrado = catalogo.filter(
+  const codigosFavoritos = catalogo.filter((i) => idsFavoritos.includes(i.id)).map((i) => i.codigo);
+  const catalogoFiltrado = ordenarCatalogo(catalogo, codigosFavoritos, instrumentosSugeridos).filter(
     (i) =>
       i.nombre.toLowerCase().includes(query.toLowerCase()) ||
       i.codigo.toLowerCase().includes(query.toLowerCase()),
@@ -222,6 +231,9 @@ export function InstrumentoLauncher({
                       color: "var(--color-ink-1)",
                     }}
                   />
+                  {errorFavorito && (
+                    <p className="text-xs" style={{ color: "var(--color-kp-danger)" }}>{errorFavorito}</p>
+                  )}
                   {loading ? (
                     <p
                       className="text-sm text-center py-4"
@@ -242,10 +254,28 @@ export function InstrumentoLauncher({
                       style={{ borderColor: "var(--color-kp-border)" }}
                     >
                       {catalogoFiltrado.map((instrumento) => (
-                        <li key={instrumento.id}>
+                        <li key={instrumento.id} className="flex items-start gap-1">
+                          {onAlternarFavorito && (
+                            <button
+                              type="button"
+                              onClick={() => onAlternarFavorito(instrumento.id)}
+                              aria-pressed={idsFavoritos.includes(instrumento.id)}
+                              aria-label={`Favorito: ${instrumento.nombre}`}
+                              title={idsFavoritos.includes(instrumento.id) ? "Quitar de favoritos" : "Agregar a favoritos"}
+                              className="px-2 py-3 text-lg leading-none"
+                              style={{
+                                color: idsFavoritos.includes(instrumento.id)
+                                  ? "var(--color-kp-warning)"
+                                  : "var(--color-ink-3)",
+                              }}
+                            >
+                              {idsFavoritos.includes(instrumento.id) ? "★" : "☆"}
+                            </button>
+                          )}
                           <button
+                            type="button"
                             onClick={() => seleccionar(instrumento)}
-                            className="w-full text-left px-2 py-3 hover:bg-gray-50 rounded"
+                            className="flex-1 text-left px-2 py-3 hover:bg-gray-50 rounded"
                           >
                             <div className="flex items-center gap-2">
                               <p

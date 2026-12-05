@@ -81,7 +81,7 @@ export default async function ClinicoPage({
   const espConfig = getEspecialidadConfig(encuentro.especialidad);
   const nombreServicio = ctxResult.success ? ctxResult.data.nombreServicio : null;
   const servicioCtx = getServicioContexto(nombreServicio);
-  const instrumentosSugeridos = servicioCtx?.instrumentosSugeridos ?? espConfig.instrumentosSugeridos;
+  const sugeridosServicio = servicioCtx?.instrumentosSugeridos ?? null;
 
   // Permisos: admin/director/superadmin pueden ver siempre; profesional solo si es su encuentro
   const isAdmin = ["admin", "director", "superadmin"].includes(rol);
@@ -231,7 +231,7 @@ export default async function ClinicoPage({
               patientId={id}
               especialidad={encuentro.especialidad}
               encuentroFinalizado={encuentroFinalizado}
-              instrumentosSugeridos={instrumentosSugeridos}
+              sugeridosServicio={sugeridosServicio}
             />
           </div>
         </div>
