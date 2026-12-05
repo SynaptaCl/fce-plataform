@@ -1,6 +1,7 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { log } from "@/lib/logger";
 
 export type TipoEvento =
   | "create" | "update" | "delete" | "sign"
@@ -32,8 +33,9 @@ interface LogAuditParams {
 }
 
 /**
- * Registra un evento de auditoría. Fire-and-forget con fallback a console.error.
+ * Registra un evento de auditoría. Fire-and-forget con fallback a log("error").
  * Nunca lanza — los errores de audit no deben romper el flujo clínico.
+ * Ojo: supabase-js no lanza ante un INSERT rechazado, devuelve { error }.
  */
 export async function logAudit({
   supabase,
@@ -49,8 +51,20 @@ export async function logAudit({
   datosAfter,
   sessionId,
 }: LogAuditParams): Promise<void> {
+  const reportarFallo = (codigo: string, motivo: string) =>
+    log("error", {
+      action: "audit_log_failed",
+      id_clinica: idClinica,
+      accion,
+      tipoEvento,
+      tablaAfectada,
+      registroId,
+      detail: codigo,
+      error: new Error(`audit_log_failed: ${motivo}`),
+    });
+
   try {
-    await supabase.from("logs_auditoria").insert({
+    const { error } = await supabase.from("logs_auditoria").insert({
       actor_id: actorId,
       actor_tipo: actorTipo,
       accion,
@@ -63,13 +77,8 @@ export async function logAudit({
       ...(datosAfter ? { datos_despues: datosAfter } : {}),
       ...(sessionId ? { session_id: sessionId } : {}),
     });
+    if (error) reportarFallo(error.code, `${error.code} ${error.message}`);
   } catch (err) {
-    console.error("[FCE] audit log failed:", {
-      accion,
-      tipoEvento,
-      tablaAfectada,
-      registroId,
-      error: err,
-    });
+    reportarFallo("excepcion", err instanceof Error ? err.message : String(err));
   }
 }

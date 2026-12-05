@@ -1,5 +1,6 @@
 "use server";
 
+import { esTablaAdjuntosAusente } from "@/lib/adjuntos/errores";
 import { requireAuth } from "@/lib/auth";
 import { log } from "@/lib/logger";
 import { getIdClinica } from "./patients";
@@ -371,7 +372,7 @@ export async function getPatientTimeline(
     { label: "fichas_esteticas", error: fichasEsteticasRes.error },
     // ADJ-1: tolerar la ventana pre-migration (deploy antes que 20261114_01)
     // sin banner de "historial incompleto"; cualquier otro error sí avisa.
-    ...(/fce_adjuntos.*(does not exist|no existe)/i.test(adjuntosRes.error?.message ?? "")
+    ...(esTablaAdjuntosAusente(adjuntosRes.error)
       ? []
       : [{ label: "adjuntos", error: adjuntosRes.error }]),
   ];

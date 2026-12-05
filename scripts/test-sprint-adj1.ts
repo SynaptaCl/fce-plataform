@@ -22,6 +22,7 @@ import {
   ValidarAdjuntoSchema,
   AnularAdjuntoSchema,
 } from "../src/lib/adjuntos/validations";
+import { esTablaAdjuntosAusente } from "../src/lib/adjuntos/errores";
 import { CATEGORIA_ADJUNTO_LABELS, MIMES_ADJUNTO } from "../src/types/adjunto";
 
 const errors: string[] = [];
@@ -163,6 +164,12 @@ console.log("\n[Test 8] Consistencia de catálogos");
   check(MIMES_ADJUNTO.length === 4, "4 MIMEs permitidos", `se esperaban 4 MIMEs, hay ${MIMES_ADJUNTO.length}`);
   check(BUCKET_ADJUNTOS === "adjuntos-clinicos", "nombre de bucket correcto", "nombre de bucket incorrecto");
 }
+
+console.log("\n[Test 9] Tolerancia pre-migration (tabla inexistente)");
+check(esTablaAdjuntosAusente({ code: "PGRST205", message: "Could not find the table 'public.fce_adjuntos' in the schema cache" }), "PGRST205 de PostgREST se tolera", "PGRST205 no se reconoce como tabla ausente");
+check(esTablaAdjuntosAusente({ code: "42P01", message: 'relation "public.fce_adjuntos" does not exist' }), "42P01 de Postgres se tolera", "42P01 no se reconoce como tabla ausente");
+check(!esTablaAdjuntosAusente({ code: "42501", message: "permission denied for table fce_adjuntos" }), "error de permiso NO se tolera", "error de permiso se ocultó");
+check(!esTablaAdjuntosAusente(null), "sin error → false", "null marcado como tabla ausente");
 
 console.log("\n────────────────────────────────────────────────────────────");
 if (errors.length === 0) {

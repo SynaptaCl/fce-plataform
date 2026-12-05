@@ -40,10 +40,8 @@
 --   DELETE FROM storage.buckets WHERE id = 'adjuntos-clinicos';
 --   (vaciar el bucket antes de borrarlo)
 --
--- ⚠ NO APLICADA (2026-11-14): revisada tras security review; pendiente de aplicar
---   por un humano (CLAUDE.md regla 15; el MCP del entorno no tiene permiso de escritura).
---   Pre-flight: confirmar que el MCP/SQL apunta a vigyhfpwyxihrjiygfsa y
---   revisar policies vivas de storage.objects (ver plan §Verificación).
+-- APLICADA 2026-12-05 en vigyhfpwyxihrjiygfsa (MCP apply_migration "fce_adjuntos"),
+--   con aprobación humana. No re-ejecutar.
 -- ============================================================================
 
 CREATE TABLE fce_adjuntos (

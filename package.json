@@ -33,6 +33,7 @@
     "test:resumen-ia-parcial": "tsx scripts/test-resumen-ia-parcial.ts",
     "test:resumen-ia-incremental": "tsx scripts/test-resumen-ia-incremental.ts",
     "test:sprint-adj1": "tsx scripts/test-sprint-adj1.ts",
+    "test:audit-log": "tsx scripts/test-audit-log.ts",
     "test:instrumentos-sugeridos": "tsx scripts/test-instrumentos-sugeridos.ts"
   },
   "dependencies": {

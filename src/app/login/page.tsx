@@ -13,6 +13,8 @@ import {
   AlertCircle,
   CheckCircle2,
   Timer,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -27,6 +29,7 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [verPassword, setVerPassword] = useState(false);
 
   const resetOk = searchParams.get("reset") === "ok";
   const recoveryError = searchParams.get("error") === "recovery_link_invalido";
@@ -189,12 +192,27 @@ function LoginForm() {
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-4 pointer-events-none" />
               <input
                 id="password"
-                type="password"
+                type={verPassword ? "text" : "password"}
                 autoComplete="current-password"
+                autoCapitalize="none"
+                spellCheck={false}
                 placeholder="••••••••"
                 {...register("password")}
-                className="w-full pl-10 pr-4 py-2.5 text-sm border border-kp-border rounded-lg bg-surface-0 text-ink-1 placeholder:text-ink-4 focus:outline-none focus:ring-2 focus:ring-kp-accent focus:border-transparent transition-colors"
+                className="w-full pl-10 pr-10 py-2.5 text-sm border border-kp-border rounded-lg bg-surface-0 text-ink-1 placeholder:text-ink-4 focus:outline-none focus:ring-2 focus:ring-kp-accent focus:border-transparent transition-colors"
               />
+              <button
+                type="button"
+                onClick={() => setVerPassword((v) => !v)}
+                aria-label={verPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                title={verPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                className="absolute right-1 top-1/2 -translate-y-1/2 p-2 rounded-md text-ink-3 hover:text-ink-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-kp-accent cursor-pointer"
+              >
+                {verPassword ? (
+                  <EyeOff className="w-4 h-4" />
+                ) : (
+                  <Eye className="w-4 h-4" />
+                )}
+              </button>
             </div>
             {errors.password && (
               <p className="text-xs text-kp-danger">{errors.password.message}</p>

@@ -1,5 +1,6 @@
 "use server";
 
+import { esTablaAdjuntosAusente } from "@/lib/adjuntos/errores";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { logAudit } from "@/lib/audit";
@@ -363,7 +364,7 @@ export async function exportarFichaCompletaPdf(
     adendas: adendasMap,
     dental: buildDentalData(odontogramaRes, periogramaRes, planTratamientoRes),
     // ADJ-1 — tolerar la ventana pre-migration (tabla inexistente → sin sección)
-    adjuntos: /fce_adjuntos.*(does not exist|no existe)/i.test(adjuntosRes.error?.message ?? "")
+    adjuntos: esTablaAdjuntosAusente(adjuntosRes.error)
       ? []
       : rows<NonNullable<FichaClinicaData["adjuntos"]>[number]>(adjuntosRes),
   };
