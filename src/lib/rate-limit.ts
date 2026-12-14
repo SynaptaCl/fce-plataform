@@ -1,5 +1,6 @@
 import { Redis } from "@upstash/redis";
 import { Ratelimit } from "@upstash/ratelimit";
+import { log } from "@/lib/logger";
 
 /**
  * Rate limiter distribuido (Upstash Redis) para Server Actions que consumen
@@ -64,12 +65,20 @@ export async function checkRateLimit(
   limit: number,
   windowMs: number
 ): Promise<RateLimitResult> {
-  const { success, remaining, reset } = await getLimiter(limit, windowMs).limit(key);
-  return {
-    allowed: success,
-    remaining,
-    retryAfterMs: Math.max(0, reset - Date.now()),
-  };
+  try {
+    const { success, remaining, reset } = await getLimiter(limit, windowMs).limit(key);
+    return {
+      allowed: success,
+      remaining,
+      retryAfterMs: Math.max(0, reset - Date.now()),
+    };
+  } catch (error) {
+    // Redis inalcanzable (DNS, credenciales, base eliminada): el timeout de la SDK
+    // no cubre errores de red. Se deja pasar y se registra, porque mientras dure
+    // no hay tope de costo.
+    log("error", { action: "rate_limit_redis_no_disponible", error });
+    return { allowed: true, remaining: limit, retryAfterMs: 0 };
+  }
 }
 
 /** Conveniencia para acciones IA: prefija el key por namespace + userId. */
